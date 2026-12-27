@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; media-src blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <title>אולפן הקלטה ופלייבקים</title>
 <script defer src="./lame.min.js" integrity="sha256-FdKF4lh7O9v9GKaN5s4HzAdPdICoLDgV2i3Bw0jsbfQ="></script>
@@ -74,7 +74,7 @@
 </section>
 <section aria-labelledby="helpTitle"><h2 id="helpTitle">עזרה קצרה</h2>
 <ol><li>מקליטים שיר, לוחצים על "צרי פלייבק", ואז על "השמיעי מיקס". אין צורך להקליט פעמיים.</li><li>בפעם הראשונה אשרי גישה למיקרופון בחלון של הדפדפן. אחרי האישור יהיו שלוש פעימות ספירה. התחילי לשיר אחריהן, ולחצי שוב על אותו כפתור כדי לעצור.</li><li>אם רוצים לשיר שוב עם הליווי, הפלייבק מתנגן בזמן ההקלטה. כדאי אוזניות חוטיות.</li><li>כל הקלטה מוגבלת לארבע דקות. סגירה או רענון של האולפן מוחקים את ההקלטה והפלייבק, אז שמרי לפני שיוצאים.</li></ol>
-<p class="hint">האולפן מייצר ליווי מאקורדים וכלים מסונתזים, לא פלייבק של שיר קיים לפי שמו. הוא לא שולח קבצים או הקלטות החוצה.</p>
+<p class="hint">הליווי מנוגן בצלילים מוקלטים של פסנתר וקונטרבס, שנטענים מהאתר הזה פעם אחת ונשמרים בדפדפן. הוא לא פלייבק של שיר קיים לפי שמו, והוא לא שולח קבצים או הקלטות החוצה.</p>
 </section><footer>אולפן מקומי · ההקלטות נשארות במכשיר</footer>
 </main>
 <script>
@@ -140,7 +140,170 @@ function drum(c,noise,at,kind){
   const n=c.createBufferSource(),f=c.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.value=kind==='hat'?6500:1350;n.connect(f).connect(g);g.gain.setValueAtTime(kind==='hat'?.057:.11,at);g.gain.exponentialRampToValueAtTime(.00008,at+(kind==='hat'?.054:.13));n.start(at);n.stop(at+(kind==='hat'?.057:.135));
  }
 }
-function makeTrack(style,key,bpm,bars,progression=null){
+/* ---------- sampled instruments: real recorded piano and bass, served from this site ---------- */
+const sampleSets={};let sampleError='';
+async function loadInstrument(name,url){
+ const res=await fetch(url);
+ if(!res.ok)throw new Error(name+' '+res.status);
+ const buf=await res.arrayBuffer();
+ const dv=new DataView(buf),hlen=dv.getUint32(0,true);
+ const header=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hlen)));
+ const base=4+hlen,c=audioContext(),notes={};
+ for(const n of header.notes){
+  try{notes[n.m]=await c.decodeAudioData(buf.slice(base+n.o,base+n.o+n.l));}catch(e){}
+ }
+ if(!Object.keys(notes).length)throw new Error(name+' empty');
+ sampleSets[name]={rate:header.rate,notes};
+}
+async function ensureSamples(tell){
+ if(sampleSets.piano&&sampleSets.bass)return true;
+ try{
+  if(!sampleSets.piano){if(tell)tell('טוענת את צליל הפסנתר. זה קורה פעם אחת.');await loadInstrument('piano','./sf-piano.bin');}
+  if(!sampleSets.bass){if(tell)tell('עוד רגע, טוענת את צליל הבס.');await loadInstrument('bass','./sf-bass.bin');}
+  return true;
+ }catch(e){sampleError=String((e&&e.message)||e);return false;}
+}
+function nearestSample(set,midi){
+ const keys=Object.keys(set.notes).map(Number);let best=keys[0],bd=1e9;
+ for(const k of keys){const d=Math.abs(k-midi);if(d<bd){bd=d;best=k;}}
+ return {buf:set.notes[best],ratio:Math.pow(2,(midi-best)/12)};
+}
+function makeImpulse(c,seconds,decay){
+ const rate=c.sampleRate,n=Math.ceil(seconds*rate),b=c.createBuffer(2,n,rate);
+ for(let ch=0;ch<2;ch++){
+  const d=b.getChannelData(ch);let seed=1234+ch*977;
+  for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;d[i]=((seed/2147483648)-1)*Math.exp(-decay*i/n);}
+  const pre=Math.round(0.012*rate);for(let i=0;i<pre&&i<n;i++)d[i]=0;
+ }
+ return b;
+}
+function makeNoise(c,seconds){
+ const rate=c.sampleRate,n=Math.ceil(seconds*rate),b=c.createBuffer(1,n,rate);
+ const d=b.getChannelData(0);let seed=98765;
+ for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;d[i]=(seed/2147483648)-1;}
+ return b;
+}
+function voiceChord(chord,root,prev){
+ const cands=[];
+ for(let inv=0;inv<chord.length;inv++){
+  const notes=chord.map((iv,i)=>60+root+iv+(i<inv?12:0));
+  while(Math.max.apply(null,notes)>77)for(let i=0;i<notes.length;i++)notes[i]-=12;
+  cands.push(notes.slice().sort((a,b)=>a-b));
+ }
+ if(!prev)return cands[0];
+ let best=cands[0],bestCost=Infinity;
+ for(const c of cands){
+  let cost=Math.abs(c[0]-prev[0])*0.4;
+  for(const n of c)cost+=Math.min.apply(null,prev.map(p=>Math.abs(p-n)));
+  if(cost<bestCost){bestCost=cost;best=c;}
+ }
+ return best;
+}
+function pianoNote(bus,at,midi,vel,dur,pan){
+ if(!sampleSets.piano)return;
+ const s=nearestSample(sampleSets.piano,midi),c=bus.c;
+ const src=c.createBufferSource();src.buffer=s.buf;src.playbackRate.value=s.ratio;
+ const g=c.createGain(),t=Math.max(0,at),natural=s.buf.duration/s.ratio;
+ const hold=Math.min(natural*0.92,Math.max(0.35,dur));
+ g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(vel,t+0.012);
+ g.gain.setValueAtTime(vel,t+hold);
+ g.gain.linearRampToValueAtTime(0,t+hold+0.22);
+ src.connect(g);
+ const p=c.createStereoPanner();
+ p.pan.value=Math.max(-1,Math.min(1,pan||0));
+ g.connect(p);p.connect(bus.master);p.connect(bus.conv);
+ src.start(t);src.stop(t+hold+0.3);
+}
+function bassNote(bus,at,midi,vel,dur){
+ if(!sampleSets.bass)return;
+ const s=nearestSample(sampleSets.bass,midi),c=bus.c;
+ const src=c.createBufferSource();src.buffer=s.buf;src.playbackRate.value=s.ratio;
+ const g=c.createGain(),t=Math.max(0,at),natural=s.buf.duration/s.ratio;
+ const hold=Math.min(natural*0.9,Math.max(0.3,dur));
+ g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(vel,t+0.012);
+ g.gain.setValueAtTime(vel,t+hold);
+ g.gain.linearRampToValueAtTime(0,t+hold+0.18);
+ src.connect(g);g.connect(bus.master);
+ src.start(t);src.stop(t+hold+0.25);
+}
+function padChord(bus,at,dur,notes,vel){
+ const c=bus.c;
+ for(const midi of notes)for(const det of [-6,0,7]){
+  const o=c.createOscillator();o.type='sawtooth';
+  o.frequency.value=440*Math.pow(2,(midi-69)/12)*Math.pow(2,det/1200);
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;
+  const g=c.createGain();
+  g.gain.setValueAtTime(0,at);
+  g.gain.linearRampToValueAtTime(vel,at+0.28);
+  g.gain.setValueAtTime(vel,at+Math.max(0.4,dur-0.25));
+  g.gain.linearRampToValueAtTime(0,at+dur+0.35);
+  o.connect(f);f.connect(g);g.connect(bus.master);g.connect(bus.conv);
+  o.start(at);o.stop(at+dur+0.4);
+ }
+}
+function kickNote(bus,at,vel){
+ const c=bus.c,o=c.createOscillator(),g=c.createGain();
+ o.frequency.setValueAtTime(120,at);o.frequency.exponentialRampToValueAtTime(46,at+0.09);
+ g.gain.setValueAtTime(vel,at);g.gain.exponentialRampToValueAtTime(0.001,at+0.24);
+ o.connect(g);g.connect(bus.master);o.start(at);o.stop(at+0.26);
+}
+function brushNote(bus,at,vel){
+ const c=bus.c,s=c.createBufferSource();s.buffer=bus.noise;
+ const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;f.Q.value=0.7;
+ const g=c.createGain();
+ g.gain.setValueAtTime(vel,at);g.gain.exponentialRampToValueAtTime(0.001,at+0.19);
+ s.connect(f);f.connect(g);g.connect(bus.master);g.connect(bus.conv);
+ s.start(at);s.stop(at+0.2);
+}
+async function renderArrangement(plan){
+ const rate=32000,end=Math.max(2,plan.end||2),len=Math.ceil((end+2.0)*rate);
+ const channels=end>150?1:2;
+ const c=new OfflineCtx(channels,len,rate);
+ const master=c.createGain();master.gain.value=0.9;master.connect(c.destination);
+ const conv=c.createConvolver();conv.buffer=makeImpulse(c,1.4,3.6);
+ const wet=c.createGain();wet.gain.value=0.22;conv.connect(wet);wet.connect(master);
+ const bus={c,master,conv,noise:makeNoise(c,0.4)};
+ const style=plan.style||'ballad';
+ const beats=style==='waltz'?3:4;
+ const bpm=plan.bpm||72,beat=60/bpm;
+ let prev=null;
+ const voicings=plan.segments.map(s=>{prev=voiceChord(s.chord,s.root,prev);return prev;});
+ plan.segments.forEach((seg,i)=>{
+  const t0=Math.max(0,seg.t0),dur=Math.max(0.4,seg.t1-seg.t0),v=voicings[i],last=i===plan.segments.length-1;
+  padChord(bus,t0,dur,v.map(n=>n+12),style==='waltz'?0.04:0.05);
+  const bRoot=36+seg.root+seg.chord[0];
+  const fifth=36+seg.root+(seg.chord[2]===undefined?7:seg.chord[2]);
+  bassNote(bus,t0,bRoot,0.5,Math.min(dur*0.9,beat*2.2));
+  if(dur>beat*2.2)bassNote(bus,t0+dur*0.55,fifth,0.36,Math.min(dur*0.4,beat*1.5));
+  v.forEach((n,j)=>pianoNote(bus,t0+j*0.008,n,0.46-j*0.03,Math.min(dur*0.85,2.0),-0.12+j*0.12));
+  const steps=Math.floor(dur/beat);
+  if(style==='waltz'){
+   for(let b=1;b<steps&&b<3;b++)v.forEach(n=>pianoNote(bus,t0+b*beat,n,0.3,beat*0.7,0.1));
+  }else if(style==='beat'){
+   for(let b=0;b<steps;b++){
+    const at=t0+(b+0.5)*beat;
+    if(at<t0+dur)v.forEach(n=>pianoNote(bus,at,n,0.28,beat*0.35,0.2));
+   }
+  }
+  if(style!=='waltz'&&dur>beat*1.6){
+   const arp=[v[0]+12,v[1]+12,v[2]+12,v[1]+12];
+   const n2=Math.floor(dur/(beat/2));
+   for(let e=1;e<n2;e++)pianoNote(bus,t0+e*beat/2,arp[(e-1)%arp.length],0.2,0.45,0.22);
+  }
+  if(plan.drums&&style!=='waltz'&&dur>beat*1.2&&!last){
+   kickNote(bus,t0,0.3);
+   if(style==='beat'&&steps>2)kickNote(bus,t0+beat*2,0.24);
+   for(let b=1;b<steps;b++)if(b%2===1)brushNote(bus,t0+b*beat,0.24);
+  }
+ });
+ const lastSeg=plan.segments[plan.segments.length-1];
+ voicings[voicings.length-1].forEach(n=>pianoNote(bus,lastSeg.t1-0.15,n,0.42,2.2,0.1));
+ return c.startRendering();
+}
+/* ---------- fallback: synthesised instruments, used only if the samples cannot load ---------- */
+function makeTrackSynth(style,key,bpm,bars,progression=null){
  const minor=key>=100, root=60+(key%100), beats=style==='waltz'?3:4, beat=60/bpm;
  const rate=32000,len=bars*beats*beat+.48;
  const c=new OfflineCtx(1,Math.ceil(rate*len),rate);
@@ -169,13 +332,22 @@ function makeTrack(style,key,bpm,bars,progression=null){
  return c.startRendering();
 }
 async function generate(){
- const field=$('tempo'), bpm=Number(field.value);
+ const field=$('tempo'),bpm=Number(field.value);
  if(!Number.isInteger(bpm)||bpm<50||bpm>180){say('הקישי קצב שלם בין 50 ל־180.');field.focus();return;}
  if(!OfflineCtx){say('הדפדפן הזה לא יכול לייצר אודיו. נסי לפתוח בכרום.');return;}
  stopPlayback();mode='generate';refresh();say('מכינה את הפלייבק.');
  const style=$('style').value,key=Number($('key').value),bars=Number($('bars').value);
- try{backing=await makeTrack(style,key,bpm,bars);madeFromTake=null;melodySummary='';backingLabel=`${styleNames[style]}, ${$('key').selectedOptions[0].textContent}, ${bpm} פעימות בדקה`;backingBpm=bpm;say('הפלייבק מוכן. אפשר להשמיע אותו או להתחיל להקליט.');}
- catch{say('לא הצלחתי ליצור פלייבק. נסי לבחור אורך קצר יותר.');}
+ try{
+  const ok=await ensureSamples(say);
+  const minor=key>=100,root=key%100,beats=style==='waltz'?3:4,bar=beats*60/bpm;
+  const vocab=minor?[[0,3,7],[8,12,15],[3,7,10],[10,14,17]]:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]];
+  const segs=[];
+  for(let b=0;b<bars;b++)segs.push({t0:b*bar,t1:(b+1)*bar,root,chord:vocab[b%vocab.length]});
+  backing=ok?await renderArrangement({segments:segs,end:bars*bar,bpm,drums:true}):await makeTrackSynth(style,key,bpm,bars);
+  madeFromTake=null;melodySummary='';backingBpm=bpm;
+  backingLabel=`${styleNames[style]}, ${$('key').selectedOptions[0].textContent}, ${bpm} פעימות בדקה`;
+  say('הפלייבק מוכן. אפשר להשמיע אותו או להתחיל להקליט.');
+ }catch{say('לא הצלחתי ליצור פלייבק. נסי לבחור אורך קצר יותר.');}
  finally{mode='';refresh();}
 }
 $('importBacking').addEventListener('change',async(e)=>{
@@ -210,7 +382,7 @@ async function record(kind='regular'){
  if(voice&&awaitingRetake!==kind){awaitingRetake=kind;refresh();say('כבר יש הקלטה. אשרי ניסיון חדש או בטלי. ההקלטה הקודמת תישמר אם הניסיון ייכשל.');return;}
  awaitingRetake='';
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){say('המיקרופון לא זמין כאן. פתחי את האולפן ישירות בכרום, לא בתצוגה מקדימה.');refresh();return;}
- generation++;stopPlayback();activeRecord=kind;mode='permission';refresh();say('אם מופיעה בקשת הרשאה למיקרופון, בחרי באפשרות לאפשר.');
+ generation++;stopPlayback();activeRecord=kind;mode='permission';refresh();if(!sampleSets.piano)ensureSamples().catch(()=>{});say('אם מופיעה בקשת הרשאה למיקרופון, בחרי באפשרות לאפשר.');
  let stream, parts=[];
  try{
   const c=audioContext();if(c.state!=='running')c.resume().catch(()=>{});
@@ -323,99 +495,196 @@ function framePitch(pcm,at,work){
   const hz=8000/(lag+frac);if(hz<75||hz>1050)return null;
   const pitch=69+12*Math.log2(hz/440),midi=Math.round(pitch);
   if(Math.abs(pitch-midi)>.42)return null;
-  return {pc:fancyMod(midi,12),confidence:1-work[lag]};
+  return {pc:fancyMod(midi,12),midi,confidence:1-work[lag]};
  }
  return null;
 }
+/* ---------- listening to the take: pitch, notes, tempo, key, chords ---------- */
 async function getMelodyFrames(buffer){
- const c=new OfflineCtx(1,Math.ceil(buffer.duration*8000),8000);
+ const rate=8000,c=new OfflineCtx(1,Math.ceil(buffer.duration*rate),rate);
  setSource(c,buffer,1,0);const pcm=(await c.startRendering()).getChannelData(0);
- const work=new Float64Array(108), frames=[];
+ const work=new Float64Array(108),frames=[];
  for(let at=0,i=0;at+429<pcm.length;at+=160,i++){
-  const p=framePitch(pcm,at,work);if(p)frames.push({t:(at+160)/8000,...p});
+  const p=framePitch(pcm,at,work);
+  if(p)frames.push({t:(at+160)/rate,pc:p.pc,midi:p.midi,confidence:p.confidence});
   if(i%72===71)await new Promise(resolve=>setTimeout(resolve,0));
  }
- return frames;
+ return {frames,pcm,rate};
 }
-function topKey(counts,frames){
- let best=null;
- for(let k=0;k<24;k++){
-  const minor=k>=12, root=k%12, profile=minor?minorProfile:majorProfile;
-  const sum=counts.reduce((a,b)=>a+b,0);
-  let x=0;
-  for(let i=0;i<12;i++)x+=counts[(i+root)%12]*(profile[i]-3.6)/sum;
-  const first=frames[0].t,last=frames.at(-1).t;
-  const firstTonic=frames.filter(p=>p.t-first<.38&&p.pc===root).length;
-  const lastTonic=frames.filter(p=>last-p.t<.46&&p.pc===root).length;
-  x+=.17*Math.min(1,firstTonic/17)+.45*Math.min(1,lastTonic/21);
-  if(!best||x>best.x)best={k,x};
+function notesFromFrames(frames){
+ const ms=frames.map(f=>f.midi),med=[];
+ for(let i=0;i<ms.length;i++){
+  const w=[];for(let k=-5;k<=5;k++){const j=i+k;if(j>=0&&j<ms.length)w.push(ms[j]);}
+  w.sort((a,b)=>a-b);med.push(w[w.length>>1]);
  }
- return best.k;
+ const notes=[];let cur=null;
+ for(let i=0;i<frames.length;i++){
+  if(Math.abs(ms[i]-med[i])>1.6)continue;
+  const m=med[i],t=frames[i].t;
+  if(cur&&Math.abs(m-cur.midiF)<=0.9&&t-cur.t1<0.10){cur.t1=t;cur.sum+=m;cur.n++;}
+  else{if(cur)notes.push(cur);cur={t0:t,t1:t,midiF:m,sum:m,n:1};}
+ }
+ if(cur)notes.push(cur);
+ return notes.map(n=>{
+  const midiF=n.sum/n.n;
+  return {t0:n.t0,t1:n.t1,midiF,pc:fancyMod(Math.round(midiF),12)};
+ }).filter(n=>n.t1-n.t0>=0.08);
 }
-function chordLabel(root,chord){const quality=fancyMod(chord[1]-chord[0],12)===3?' מינור':' מז׳ור';return pitchNames[(root+chord[0])%12]+quality;}
-function pickProgression(frames,bpm,chosen){
- if(frames.length<38)return {error:'לא זיהיתי מספיק מהקול. נסי להקליט יותר משנייה של שירה ברורה, רק בקול שלך.'};
- const total=new Float64Array(12);
- for(const p of frames)total[p.pc]+=p.confidence;
- const distinct=total.filter(v=>v>=6).length;
- if(distinct<3)return {error:'זיהיתי מעט מדי צלילים שונים כדי להציע ליווי למנגינה. נסי לשיר משפט קצת יותר ארוך.'};
- const suggested=chosen==='auto', k=suggested?topKey(total,frames):Number(chosen), root=k%12, minor=k>=12;
- const vocabulary=minor?minorChords:majorChords;
- const barTime=240/bpm, barCount=Math.max(1,Math.ceil((frames.at(-1).t-.16)/barTime));
- const barData=Array.from({length:barCount},()=>new Float64Array(12));
- for(const p of frames){
-  const bar=Math.min(barCount-1,Math.floor(p.t/barTime));
-  const pos=(p.t%barTime)/barTime;
-  const beatStrength=(pos<.09||Math.abs(pos-.5)<.065)?1.19:1;
-  barData[bar][fancyMod(p.pc-root,12)]+=p.confidence*beatStrength;
+// soft pitch-class histogram: a note between two semitones is shared between them
+function addSoft(h,midiF,weight){
+ const lo=Math.floor(midiF),frac=midiF-lo;
+ h[fancyMod(lo,12)]+=weight*(1-frac);
+ h[fancyMod(lo+1,12)]+=weight*frac;
+}
+function keyFromNotes(notes){
+ const h=new Float64Array(12);
+ for(const n of notes)addSoft(h,n.midiF,Math.max(0.05,n.t1-n.t0));
+ const maj=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+ const min=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+ let best={score:-2,root:0,minor:false},second=-2;
+ for(let r=0;r<12;r++)for(const pair of [[false,maj],[true,min]]){
+  const prof=pair[1];let sx=0,sy=0,sxy=0,sxx=0,syy=0;
+  for(let i=0;i<12;i++){const p=prof[fancyMod(i-r,12)];sx+=h[i];sy+=p;sxy+=h[i]*p;sxx+=h[i]*h[i];syy+=p*p;}
+  const den=Math.sqrt((12*sxx-sx*sx)*(12*syy-sy*sy));
+  const corr=den>1e-9?(12*sxy-sx*sy)/den:0;
+  if(corr>best.score){second=best.score;best={score:corr,root:r,minor:pair[0]};}
+  else if(corr>second)second=corr;
  }
- let loose=0;
- const ranked=barData.map((row,index)=>{
-  const n=row.reduce((a,b)=>a+b,0);
-  const list=vocabulary.map((ch,i)=>{
-   const cover=n?ch.reduce((a,pc)=>a+row[pc%12],0)/n:0;
-   return {i,cover,base:cover+(i===0&&(index===0||index===barCount-1)?.052:0)};
-  }).sort((a,b)=>b.cover-a.cover);
-  if(n<8||list[0].cover<.59||list[0].cover-list[1].cover<.10)loose++;
-  return list;
+ return {root:best.root,minor:best.minor,score:best.score,margin:best.score-second};
+}
+function estimateTempo(pcm,rate){
+ const hop=Math.round(rate*0.01),env=[];
+ let prev=0;
+ for(let i=0;i+hop<pcm.length;i+=hop){
+  let e=0;for(let j=0;j<hop;j++)e+=pcm[i+j]*pcm[i+j];
+  e=Math.sqrt(e/hop);env.push(Math.max(0,e-prev));prev=e;
+ }
+ const sm=env.map((v,i)=>{let s=0,c=0;for(let k=-2;k<=2;k++){const j=i+k;if(j>=0&&j<env.length){s+=env[j];c++;}}return s/c;});
+ const mean=sm.reduce((a,b)=>a+b,0)/(sm.length||1);
+ const x=sm.map(v=>v-mean);let sum2=0;for(const v of x)sum2+=v*v;
+ if(sum2<=0||x.length<100)return {bpm:0,confident:false,score:0};
+ const hopSec=hop/rate;
+ const minLag=Math.max(4,Math.round(60/170/hopSec)),maxLag=Math.round(60/50/hopSec);
+ const ac={};
+ for(let lag=minLag;lag<=maxLag*3;lag++){
+  let s=0;for(let i=0;i+lag<x.length;i++)s+=x[i]*x[i+lag];
+  ac[lag]=(s/(x.length-lag))/(sum2/x.length);
+ }
+ let best=-1e9,bestLag=0;
+ for(let lag=minLag;lag<=maxLag;lag++){
+  const s=ac[lag]+0.6*(ac[lag*2]||0)+0.35*(ac[Math.round(lag*3)]||0);
+  if(s>best){best=s;bestLag=lag;}
+ }
+ let bpm=60/(bestLag*hopSec);
+ while(bpm<60)bpm*=2;
+ while(bpm>=120)bpm/=2;
+ return {bpm:Math.round(bpm),confident:best>0.45,score:Math.round(best*100)/100};
+}
+function segmentsFromNotes(notes){
+ const span=s=>s[s.length-1].t1-s[0].t0;
+ const segs=[];let cur=[notes[0]];
+ for(let i=1;i<notes.length;i++){
+  const a=notes[i-1],b=notes[i];
+  if(b.t0-a.t1>0.30||b.t1-cur[0].t0>2.8){segs.push(cur);cur=[b];}
+  else cur.push(b);
+ }
+ segs.push(cur);
+ const out=[];
+ for(const s of segs){
+  const prev=out[out.length-1];
+  if(prev&&span(s)<1.6&&s[0].t0-prev[prev.length-1].t1<0.45){out[out.length-1]=prev.concat(s);continue;}
+  out.push(s);
+ }
+ const merged=[];
+ for(const s of out){
+  const prev=merged[merged.length-1];
+  if(prev&&span(s)<0.8&&s[0].t0-prev[prev.length-1].t1<0.45){merged[merged.length-1]=prev.concat(s);continue;}
+  merged.push(s);
+ }
+ return merged.filter(s=>span(s)>0.6);
+}
+function chordLabel(root,chord){const quality=fancyMod(chord[1]-chord[0],12)===3?' מינור':' מז׳ור';return pitchNames[fancyMod(root+chord[0],12)]+quality;}
+function chordsForSegments(segs,key){
+ const vocab=key.minor?[[0,3,7],[3,7,10],[5,8,12],[7,10,14],[8,12,15],[10,14,17]]
+                      :[[0,4,7],[2,5,9],[4,7,11],[5,9,12],[7,11,14],[9,12,16]];
+ const root=key.root;
+ const score=segs.map(s=>{
+  const w=new Float64Array(12);let tot=0;
+  for(const n of s){const d=Math.max(0.05,n.t1-n.t0);addSoft(w,n.midiF,d);tot+=d;}
+  let top=0;for(let pc=1;pc<12;pc++)if(w[pc]>w[top])top=pc;
+  return vocab.map(ch=>{
+   const tones=ch.map(x=>fancyMod(root+x,12));
+   let cover=0;for(let pc=0;pc<12;pc++)if(tones.indexOf(pc)>=0)cover+=w[pc];
+   let sc=tot>0?cover/tot:0;
+   if(tones.indexOf(top)<0)sc*=0.6;
+   return sc;
+  });
  });
- const states=[];
- for(let bar=0;bar<barCount;bar++){
-  states[bar]=[];
-  for(const a of ranked[bar]){
-   let best={v:a.base,prev:-1};
-   if(bar>0){best={v:-Infinity,prev:-1};for(const b of ranked[bar-1]){
-    const from=vocabulary[b.i][0],to=vocabulary[a.i][0], movement=fancyMod(to-from,12);
-    const bonus=movement===5?.045:movement===7?.023:movement===0?.037:.01;
-    const v=a.base+bonus+states[bar-1][b.i].v;
-    if(v>best.v)best={v,prev:b.i};
-   }}
-   states[bar][a.i]=best;
+ const NC=vocab.length,dp=[],bk=[];
+ for(let i=0;i<segs.length;i++){
+  dp.push(new Float64Array(NC).fill(-1e9));bk.push(new Int8Array(NC).fill(-1));
+  for(let j=0;j<NC;j++){
+   const base=score[i][j]+(vocab[j][0]===0?0.05:0);
+   if(i===0){dp[i][j]=base;continue;}
+   let bestV=-1e9,bestK=0;
+   for(let k=0;k<NC;k++){
+    const mv=fancyMod(vocab[j][0]-vocab[k][0],12);
+    const bonus=mv===5?0.05:mv===7?0.04:mv===0?0.03:0;
+    const v=dp[i-1][k]+bonus;
+    if(v>bestV){bestV=v;bestK=k;}
+   }
+   dp[i][j]=base+bestV;bk[i][j]=bestK;
   }
  }
- let state=states.at(-1).reduce((i,s,j,a)=>s.v>a[i].v?j:i,0);
- const ids=new Array(barCount);
- for(let bar=barCount-1;bar>=0;bar--){ids[bar]=state;state=states[bar][state].prev;}
- const progression=ids.map(i=>vocabulary[i]);
- return {k,key:root,keyLabel:`${pitchNames[root]} ${minor?'מינור':'מז׳ור'}`,suggested,loose,progression,chords:progression.map(ch=>chordLabel(root,ch))};
+ let j=0;for(let k=1;k<NC;k++)if(dp[segs.length-1][k]>dp[segs.length-1][j])j=k;
+ const chain=[j];
+ for(let i=segs.length-1;i>0;i--){j=bk[i][j];chain.push(j);}
+ chain.reverse();
+ for(let i=1;i<chain.length;i++)if(score[i][chain[i]]<0.5)chain[i]=chain[i-1];
+ return chain.map((k,i)=>({t0:segs[i][0].t0,t1:segs[i][segs[i].length-1].t1,root,chord:vocab[k],label:chordLabel(root,vocab[k])}));
+}
+async function analyseTake(buffer,hintBpm){
+ const a=await getMelodyFrames(buffer),frames=a.frames;
+ if(frames.length<40)return {error:'לא זיהיתי מספיק מהקול. נסי להקליט יותר משנייה של שירה ברורה, רק בקול שלך.'};
+ const notes=notesFromFrames(frames);
+ const distinct=new Set(notes.map(n=>n.pc)).size;
+ if(notes.length<4||distinct<3)return {error:'זיהיתי מעט מדי צלילים שונים כדי להציע ליווי. נסי לשיר משפט קצר וארוך יותר.'};
+ const chosen=$('melodyKey')?$('melodyKey').value:'auto';
+ const key=chosen==='auto'?keyFromNotes(notes):{root:Number(chosen)%12,minor:Number(chosen)>=12,score:1,margin:1};
+ const tempo=hintBpm?{bpm:hintBpm,confident:true}:estimateTempo(a.pcm,a.rate);
+ const segs=segmentsFromNotes(notes),chords=chordsForSegments(segs,key);
+ const endTime=Math.max(chords[chords.length-1].t1,notes[notes.length-1].t1);
+ const plan={segments:chords.map(c=>({t0:c.t0-0.06,t1:c.t1+0.12,root:c.root,chord:c.chord})),
+             end:endTime+0.4,bpm:tempo.confident?tempo.bpm:0,drums:tempo.confident,style:$('melodyStyle').value};
+ const keyLabel=`${pitchNames[key.root]} ${key.minor?'מינור':'מז׳ור'}`;
+ const names=[];
+ for(const c of chords)if(!names.length||names[names.length-1]!==c.label)names.push(c.label);
+ const short=names.slice(0,6).join(', ')+(names.length>6?', ועוד':'');
+ const tempoText=tempo.confident?`קצב משוער ${tempo.bpm} פעימות בדקה.`:'לא זיהיתי קצב יציב, אז הליווי הולך אחרי השירה ובלי תופים.';
+ return {plan,root:key.root,minor:key.minor,keyLabel,chordsText:`אקורדים: ${short}.`,tempoText};
 }
 async function fitMelody(){
  if(!voice)return;
- stopPlayback();generation++;mode='fit';refresh();say('מקשיבה לשיר שלך ומחפשת אקורדים במכשיר.');
+ stopPlayback();generation++;mode='fit';refresh();
+ say('מקשיבה לשיר שלך ובונה לו ליווי במכשיר.');
  try{
-  const chosen=$('melodyKey').value,style=$('melodyStyle').value,bpm=melodyTake?melodyTake.bpm:(backing?backingBpm:(Number($('melodyBpm').value)||90));
-  let frames=melodyCache&&melodyCache.take===voice?melodyCache.frames:null;
-  if(!frames){frames=await getMelodyFrames(voice);melodyCache={take:voice,frames};}
-  const r=pickProgression(frames,bpm,chosen);
+  const ok=await ensureSamples(say);
+  const hint=melodyTake&&melodyTake.bpm?melodyTake.bpm:0;
+  const r=await analyseTake(voice,hint);
   if(r.error){say(r.error);return;}
-  const built=await makeTrack(style,r.key,bpm,r.progression.length,r.progression);
-  backing=built;backingBpm=bpm;madeFromTake=voice;
-  backingLabel=`ליווי למנגינה, ${r.keyLabel}, ${bpm} פעימות בדקה`;
-  const short=r.chords.length<=8?r.chords.join(', '):r.chords.slice(0,8).join(', ')+', ועוד';
-  melodySummary=`${r.suggested?'סולם משוער':'סולם שבחרת'}: ${r.keyLabel}. אקורדים: ${short}.`+(r.loose===1?' בתיבה אחת הייתה יותר מאפשרות סבירה אחת.':r.loose?` ב־${r.loose} תיבות הייתה יותר מאפשרות סבירה אחת.`:'');
+  if(ok){
+   backing=await renderArrangement(r.plan);
+  }else{
+   const bpm=r.plan.bpm||72,bars=Math.max(2,Math.round(r.plan.end/(240/bpm)));
+   backing=await makeTrackSynth('ballad',r.root+(r.minor?100:0),bpm,bars);
+  }
+  backingBpm=r.plan.bpm||72;madeFromTake=voice;
+  backingLabel=`ליווי למנגינה, ${r.keyLabel}`;
+  melodySummary=`סולם: ${r.keyLabel}. ${r.chordsText} ${r.tempoText}`;
   say('הפלייבק מוכן. הצעד הבא: השמיעי מיקס.');
- }catch{say('לא הצלחתי לנתח את המנגינה. ההקלטה עדיין כאן, ואפשר להשמיע או לשמור אותה.');}
- finally{mode='';refresh();}
+ }catch(e){
+  say('לא הצלחתי לבנות פלייבק. ההקלטה עדיין כאן, ואפשר להשמיע או לשמור אותה.');
+ }finally{mode='';refresh();}
 }
 
 function cancelRetake(id){awaitingRetake='';refresh();$(id).focus();say('הניסיון החדש בוטל. ההקלטה הקודמת עדיין כאן.');}
@@ -423,6 +692,32 @@ on('cancelTake',()=>cancelRetake('record'));on('cancelMelodyTake',()=>cancelReta
 on('record',()=>record());on('recordMelody',()=>record('guided'));on('fitMelody',fitMelody);on('playFitted',()=>play('mix'));on('generate',generate);on('clearBacking',()=>{stopPlayback();backing=null;madeFromTake=null;melodySummary='';backingLabel='';refresh();say('הפלייבק הוסר. אפשר להקליט בלי ליווי.');});
 for(const [control,key] of [['playVoice','voice'],['playBacking','backing'],['playMix','mix']])on(control,()=>play(key));
 for(const [control,key] of [['saveVoice','voice'],['saveBacking','backing'],['saveMix','mix']])on(control,()=>save(key));
+
+/* ---------- diagnostic: open the page with ?selftest to check the chain end to end ---------- */
+async function runSelfTest(){
+ try{
+  const ok=await ensureSamples(say);
+  const c=new OfflineCtx(1,Math.ceil(44100*9),44100);
+  const seq=[[0,0.7,62],[0.7,0.7,65],[1.4,0.7,67],[2.1,0.7,69],[2.8,0.7,67],[3.5,0.7,65],[4.2,0.7,64],[4.9,0.7,62],[5.6,1.4,60],[7.0,1.4,62]];
+  for(const step of seq){
+   const t=step[0],d=step[1],m=step[2];
+   const o=c.createOscillator(),g=c.createGain();
+   o.type='sine';o.frequency.value=440*Math.pow(2,(m-69)/12);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.5,t+0.03);
+   g.gain.setValueAtTime(0.5,t+d*0.8);g.gain.linearRampToValueAtTime(0,t+d);
+   o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+0.02);
+  }
+  const buf=await c.startRendering();
+  const r=await analyseTake(buf);
+  if(r.error){say('selftest: '+r.error);return;}
+  const b=await renderArrangement(r.plan);
+  let peak=0;
+  for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch);for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));}
+  say('selftest ok samples='+ok+' bpm='+r.plan.bpm+' key='+r.keyLabel+' segs='+r.plan.segments.length+' dur='+b.duration.toFixed(1)+' peak='+peak.toFixed(3)+' '+r.tempoText);
+ }catch(e){say('selftest failed: '+((e&&e.message)||e));}
+}
+if(location.search.indexOf('selftest')>=0)setTimeout(()=>{runSelfTest();},400);
+
 on('saveMp3',()=>save('mix','mp3'));
 refresh();
 </script>

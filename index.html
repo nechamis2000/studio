@@ -155,13 +155,20 @@ async function loadInstrument(name,url){
  if(!Object.keys(notes).length)throw new Error(name+' empty');
  sampleSets[name]={rate:header.rate,notes};
 }
+let samplePromise=null;
 async function ensureSamples(tell){
  if(sampleSets.piano&&sampleSets.bass)return true;
- try{
-  if(!sampleSets.piano){if(tell)tell('טוענת את צליל הפסנתר. זה קורה פעם אחת.');await loadInstrument('piano','./sf-piano.bin');}
-  if(!sampleSets.bass){if(tell)tell('עוד רגע, טוענת את צליל הבס.');await loadInstrument('bass','./sf-bass.bin');}
-  return true;
- }catch(e){sampleError=String((e&&e.message)||e);return false;}
+ if(samplePromise)return samplePromise;
+ samplePromise=(async()=>{
+  try{
+   if(!sampleSets.piano){if(tell)tell('טוענת את צליל הפסנתר. זה קורה פעם אחת.');await loadInstrument('piano','./sf-piano.bin');}
+   if(!sampleSets.bass){if(tell)tell('עוד רגע, טוענת את צליל הבס.');await loadInstrument('bass','./sf-bass.bin');}
+   return true;
+  }catch(e){sampleError=String((e&&e.message)||e);return false;}
+ })();
+ const ok=await samplePromise;
+ if(!ok)samplePromise=null;
+ return ok;
 }
 function nearestSample(set,midi){
  const keys=Object.keys(set.notes).map(Number);let best=keys[0],bd=1e9;

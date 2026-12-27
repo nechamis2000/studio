@@ -13,55 +13,67 @@
 </head>
 <body><main>
 <header><span class="badge">הגרסה הקבועה · פלייבק לפי המנגינה שלך</span><h1>אולפן הקלטה ופלייבקים</h1></header>
-<section aria-labelledby="recordTitle"><h2 id="recordTitle">הקלטה</h2>
-<button type="button" id="record" class="primary" aria-describedby="recordHint">התחילי הקלטה</button>
-<p class="hint" id="recordHint">להקלטה עם ליווי, הכיני או טעני פלייבק לפני ההקלטה והשתמשי באוזניות חוטיות אם אפשר. הכפתור הזה גם עוצר את ההקלטה.</p>
+<div class="topstatus">
 <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">מוכן להקלטה. כרגע אין פלייבק.</p>
+<p id="nextStep" class="hint">הצעד הבא: הקליטי שיר.</p>
+</div>
+<section aria-labelledby="recordTitle"><h2 id="recordTitle">1. הקליטי שיר</h2>
+<button type="button" id="record" class="primary" aria-describedby="recordHint">התחילי הקלטה</button>
+<p class="hint" id="recordHint">אחרי שלוש פעימות ספירה התחילי לשיר. אותו כפתור עוצר את ההקלטה.</p>
 <button type="button" id="cancelTake" class="mt" hidden>בטלי ניסיון חדש</button>
 </section>
-<section aria-labelledby="melodyTitle"><h2 id="melodyTitle">פלייבק לפי המנגינה שלך</h2>
-<p class="sub">שירי מנגינה אחת בלי מוזיקה ברקע. האולפן ינסה למצוא לה אקורדים ולהשמיע אותם יחד עם אותה הקלטה.</p>
+<section aria-labelledby="melodyTitle"><h2 id="melodyTitle">2. צרי פלייבק</h2>
+<p class="sub">האולפן מקשיב לשיר שהקלטת, מחפש אקורדים ובונה לו ליווי. לא צריך להקליט שוב.</p>
+<div class="fields"><div><label for="melodyStyle">סגנון הליווי</label><select id="melodyStyle"><option value="ballad">בלדת פסנתר</option><option value="beat">פופ קצבי</option><option value="waltz">ואלס רגוע</option></select></div></div>
+<button type="button" id="fitMelody" class="primary" aria-describedby="melodyInfo">צרי פלייבק</button>
+<p id="melodyInfo" class="source">עוד לא הקלטת שיר.</p>
+<p class="hint">אפשר לבחור סגנון אחר וללחוץ שוב, בלי להקליט מחדש.</p>
+</section>
+<section aria-labelledby="mixTitle"><h2 id="mixTitle">3. מיקס</h2>
+<p id="voiceInfo" class="source">אין עדיין הקלטה.</p>
+<div class="actions"><button type="button" id="playMix" class="primary" aria-describedby="mixHint">השמיעי מיקס</button><button type="button" id="playVoice">השמיעי קול בלבד</button></div>
+<p id="mixHint" class="hint">השיר והפלייבק יחד. לחיצה נוספת עוצרת את השמיעה.</p>
+<div class="fields">
+<div class="range"><label for="voiceGain">עוצמת הקול</label><input id="voiceGain" type="range" min="0" max="100" value="95" step="5" aria-valuetext="95 אחוז"></div>
+<div class="range"><label for="backGain">עוצמת הפלייבק</label><input id="backGain" type="range" min="0" max="100" value="55" step="5" aria-valuetext="55 אחוז"></div>
+</div>
+<div class="actions"><button type="button" id="saveMp3" class="primary" aria-describedby="mp3Hint">שמרי מיקס כ-MP3</button><button type="button" id="saveMix" aria-describedby="wavHint">שמרי מיקס כ-WAV</button></div>
+<p id="mp3Hint" class="hint">השיר והפלייבק בקובץ אחד, במכשיר.</p>
+<p id="wavHint" class="hint">אותו מיקס, בקובץ WAV.</p>
+</section>
+<section aria-labelledby="moreTitle"><h2 id="moreTitle">אפשרויות נוספות</h2>
+<details><summary>אפשרויות מתקדמות</summary>
+<p class="sub">הקליטי מנגינה בלי ליווי, בחרי סולם וקצב, טעני פלייבק מהמכשיר, או שמרי קול ופלייבק בנפרד.</p>
+<h3>הקלטת מנגינה בלי ליווי</h3>
 <div class="fields">
 <div><label for="melodyBpm">קצב המנגינה, פעימות בדקה</label><input id="melodyBpm" type="number" inputmode="numeric" min="50" max="180" value="90" aria-describedby="melodyTempoHint"><span id="melodyTempoHint" class="hint">בחרי קצב שנוח לך, מ־50 עד 180.</span></div>
-<div><label for="melodyStyle">סגנון הליווי למנגינה</label><select id="melodyStyle"><option value="ballad">בלדת פסנתר</option><option value="beat">פופ קצבי</option></select></div>
 <div><label for="melodyKey">סולם המנגינה</label><select id="melodyKey"><option value="auto">נסי לזהות סולם</option></select></div>
 <div><label for="melodyClick">קליקים לשמירה על הקצב</label><select id="melodyClick" aria-describedby="melodyClickHint"><option value="no">ספירה בלבד</option><option value="yes">קליקים במשך ההקלטה</option></select><span id="melodyClickHint" class="hint">אם בחרת קליקים לאורך ההקלטה, כדאי להשתמש באוזניות.</span></div>
 </div>
-<div class="actions"><button type="button" id="recordMelody" class="primary" aria-describedby="melodyRecordHelp">הקליטי מנגינה בלי ליווי</button><button type="button" id="cancelMelodyTake" hidden>בטלי ניסיון חדש</button></div>
+<div class="actions"><button type="button" id="recordMelody" aria-describedby="melodyRecordHelp">הקליטי מנגינה בלי ליווי</button><button type="button" id="cancelMelodyTake" hidden>בטלי ניסיון חדש</button></div>
 <p class="hint" id="melodyRecordHelp">אחרי ארבע פעימות התחילי לשיר בקצב קבוע, עד 45 שניות. לחצי שוב על אותו כפתור כדי לעצור.</p>
-<div class="actions"><button type="button" id="fitMelody" aria-describedby="melodyInfo">צרי פלייבק מהמנגינה</button><button type="button" id="playFitted">השמיעי את המנגינה עם הליווי</button></div>
-<p id="melodyInfo" class="source">עוד לא הקלטת מנגינה במצב הזה.</p>
-<p class="hint">הליווי הוא הצעה אחת, לפי הקצב שבחרת כשיצאת להקלטה ובמשקל ארבע פעימות לתיבה. הוא עובד טוב יותר בקול אחד ובקצב יציב. אפשר לחזור לסגנון או לסולם אחרים ולנסות שוב בלי להקליט מחדש.</p>
-</section>
-<section aria-labelledby="backTitle"><h2 id="backTitle">1. פלייבק רגיל</h2>
-<p class="sub">צרי ליווי מקורי לפי סגנון, סולם וקצב, או טעני פלייבק שכבר יש לך.</p>
+<div class="actions"><button type="button" id="playFitted">השמיעי את המנגינה עם הליווי</button></div>
+<p class="hint">הליווי הוא הצעה אחת, לפי הקצב שבחרת כשיצאת להקלטה ובמשקל ארבע פעימות לתיבה. הוא עובד טוב יותר בקול אחד ובקצב יציב.</p>
+<h3>פלייבק רגיל לפי סגנון, סולם וקצב</h3>
 <div class="fields">
 <div><label for="style">סגנון</label><select id="style"><option value="ballad">בלדת פסנתר</option><option value="beat">פופ קצבי</option><option value="waltz">ואלס רגוע</option></select></div>
 <div><label for="key">סולם</label><select id="key"><option value="0">דו מז׳ור</option><option value="2">רה מז׳ור</option><option value="4">מי מז׳ור</option><option value="5">פה מז׳ור</option><option value="7">סול מז׳ור</option><option value="9">לה מז׳ור</option><option value="11">סי מז׳ור</option><option value="100">דו מינור</option><option value="102">רה מינור</option><option value="104">מי מינור</option><option value="105">פה מינור</option><option value="107">סול מינור</option><option value="109">לה מינור</option><option value="111">סי מינור</option></select></div>
 <div><label for="tempo">קצב, פעימות בדקה</label><input id="tempo" type="number" inputmode="numeric" min="50" max="180" value="90" aria-describedby="tempoHint"><span class="hint" id="tempoHint">מ־50 עד 180</span></div>
 <div><label for="bars">אורך הפלייבק</label><select id="bars"><option value="8">8 תיבות</option><option value="16" selected>16 תיבות</option><option value="32">32 תיבות</option><option value="48">48 תיבות</option></select></div>
 </div>
-<div class="actions"><button type="button" id="generate">צרי פלייבק</button><button type="button" id="playBacking">השמיעי פלייבק</button></div>
+<div class="actions"><button type="button" id="generate">צרי פלייבק לפי הבחירות</button><button type="button" id="playBacking">השמיעי פלייבק</button></div>
 <p id="backingInfo" class="source">לא נבחר פלייבק.</p>
 <div class="fields"><div><label for="importBacking">או בחרי קובץ פלייבק מהמכשיר</label><input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.opus,.webm,.flac" id="importBacking" aria-describedby="importHint"><span id="importHint" class="hint">למשל MP3, WAV או M4A. עד ארבע דקות.</span></div></div>
 <button type="button" id="clearBacking">הסירי את הפלייבק</button>
-</section>
-<section aria-labelledby="mixTitle"><h2 id="mixTitle">2. שמיעה ומיקס</h2>
-<p id="voiceInfo" class="source">אין עדיין הקלטה.</p>
-<div class="actions"><button type="button" id="playVoice">השמיעי קול בלבד</button><button type="button" id="playMix">השמיעי קול עם פלייבק</button></div>
-<div class="fields">
-<div class="range"><label for="voiceGain">עוצמת הקול</label><input id="voiceGain" type="range" min="0" max="100" value="95" step="5" aria-valuetext="95 אחוז"></div>
-<div class="range"><label for="backGain">עוצמת הפלייבק</label><input id="backGain" type="range" min="0" max="100" value="55" step="5" aria-valuetext="55 אחוז"></div>
-</div>
-<details><summary>יישור תזמון, אם הקול לא במקום</summary><label for="offset">הזזת הקול במילישניות</label><input id="offset" type="number" inputmode="text" min="-2000" max="2000" step="25" value="0" aria-describedby="offsetHint"><p class="hint" id="offsetHint">אם הקול נשמע מאוחר, נסי מינוס 100. אם הוא מוקדם, נסי 100. אפס מחזיר את התזמון המקורי. ההזזה משפיעה על המיקס בלבד.</p></details>
-</section>
-<section aria-labelledby="saveTitle"><h2 id="saveTitle">3. שמירה למכשיר</h2><p class="hint">לשמירת הקול והפלייבק בקובץ אחד, בחרי MP3 או WAV. סגירה או רענון של האולפן מוחקים את ההקלטה והפלייבק מהאולפן, אז כדאי לשמור לפני שיוצאים.</p>
-<div class="actions"><button type="button" id="saveMp3" class="primary" aria-describedby="mp3Hint">שמרי כ-MP3</button><button type="button" id="saveMix" aria-describedby="wavHint">שמרי את המיקס</button><button type="button" id="saveVoice">שמרי קול בלבד</button><button type="button" id="saveBacking">שמרי פלייבק בלבד</button></div>
-<p id="mp3Hint" class="hint">הקול והפלייבק יחד, בקובץ MP3 אחד. הכל נשמר במכשיר.</p><p id="wavHint" class="hint">שאר כפתורי השמירה יוצרים קובצי WAV.</p>
-<details><summary>מידע טכני על מקודד MP3</summary><p lang="en" dir="ltr">Uses LAME through lamejs 1.2.1 (LGPL). <a href="./encoder-license.txt">License notice</a> · <a href="./encoder-source.zip">Encoder source code</a> · <a href="https://lame.sourceforge.io/" rel="noreferrer">LAME project</a>.</p></details>
+<h3>יישור תזמון</h3>
+<label for="offset">הזזת הקול במילישניות</label><input id="offset" type="number" inputmode="text" min="-2000" max="2000" step="25" value="0" aria-describedby="offsetHint"><p class="hint" id="offsetHint">אם הקול נשמע מאוחר, נסי מינוס 100. אם הוא מוקדם, נסי 100. אפס מחזיר את התזמון המקורי. ההזזה משפיעה על המיקס בלבד.</p>
+<h3>שמירה בנפרד</h3>
+<div class="actions"><button type="button" id="saveVoice">שמרי קול בלבד</button><button type="button" id="saveBacking">שמרי פלייבק בלבד</button></div>
+<p class="hint">שני הכפתורים יוצרים קובצי WAV.</p>
+</details>
 </section>
 <section aria-labelledby="helpTitle"><h2 id="helpTitle">עזרה קצרה</h2>
-<ol><li>אפשר להקליט בלי פלייבק. כדי לשיר עם ליווי, התחילי בבחירת פלייבק ואז חזרי לכפתור ההקלטה שבראש הדף.</li><li>בפעם הראשונה אשרי גישה למיקרופון בחלון של הדפדפן. אחרי האישור יהיו שלוש פעימות ספירה. התחילי לשיר אחריהן, ולחצי שוב על אותו כפתור כדי לעצור.</li><li>השמיעי את המיקס, כווני את העוצמות ושמרי אותו. כל הקלטה מוגבלת לארבע דקות. אם כבר יש הקלטה, הקלטה חדשה מוצעת רק אחרי אישור.</li></ol>
+<ol><li>מקליטים שיר, לוחצים על "צרי פלייבק", ואז על "השמיעי מיקס". אין צורך להקליט פעמיים.</li><li>בפעם הראשונה אשרי גישה למיקרופון בחלון של הדפדפן. אחרי האישור יהיו שלוש פעימות ספירה. התחילי לשיר אחריהן, ולחצי שוב על אותו כפתור כדי לעצור.</li><li>אם רוצים לשיר שוב עם הליווי, הפלייבק מתנגן בזמן ההקלטה. כדאי אוזניות חוטיות.</li><li>כל הקלטה מוגבלת לארבע דקות. סגירה או רענון של האולפן מוחקים את ההקלטה והפלייבק, אז שמרי לפני שיוצאים.</li></ol>
 <p class="hint">האולפן מייצר ליווי מאקורדים וכלים מסונתזים, לא פלייבק של שיר קיים לפי שמו. הוא לא שולח קבצים או הקלטות החוצה.</p>
 </section><footer>אולפן מקומי · ההקלטות נשארות במכשיר</footer>
 </main>
@@ -73,7 +85,7 @@ const OfflineCtx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
 const maxSeconds=240;
 const styleNames={ballad:'בלדת פסנתר',beat:'פופ קצבי',waltz:'ואלס רגוע'};
 let ctx, backing=null, voice=null, recorder=null, mode='', preview=null, generation=0, awaitingRetake='', playbackTimer=0, recordTimer=0, saveUrl='';
-let backingLabel='', backingBpm=90, activeRecord='', melodyTake=null, madeFromTake=null, melodySummary='';
+let backingLabel='', backingBpm=90, activeRecord='', melodyTake=null, madeFromTake=null, melodySummary='', melodyCache=null;
 function say(text){$('status').textContent=text;}
 function setDisabled(id,off){$(id).setAttribute('aria-disabled',String(Boolean(off)));}
 function refresh(){
@@ -85,14 +97,15 @@ function refresh(){
   setDisabled(id,busy&&!(active&&rec));
  }
  $('cancelTake').hidden=awaitingRetake!=='regular';$('cancelMelodyTake').hidden=awaitingRetake!=='guided';
- setDisabled('fitMelody',busy||!melodyTake);
+ setDisabled('fitMelody',busy||!voice);
  setDisabled('playFitted',busy||!madeFromTake||madeFromTake!==voice||!backing);
  $('playFitted').textContent=preview?.kind==='mix'?'עצרי שמיעה':'השמיעי את המנגינה עם הליווי';
- $('melodyInfo').textContent=melodySummary||(melodyTake?`המנגינה הוקלטה, ${duration(voice.duration)}. אפשר לנסות ליצור לה ליווי.`:'עוד לא הקלטת מנגינה במצב הזה.');
+ $('melodyInfo').textContent=melodySummary||(voice?`ההקלטה מוכנה, ${duration(voice.duration)}. אפשר ליצור לה פלייבק.`:'עוד לא הקלטת שיר.');
  $('melodyBpm').disabled=busy;
  for(const id of ['melodyKey','melodyStyle','melodyClick'])$(id).disabled=busy;
  $('backingInfo').textContent=backing?`פלייבק: ${backingLabel}, ${duration(backing.duration)}.`:'לא נבחר פלייבק.';
  $('voiceInfo').textContent=voice?`ההקלטה מוכנה, ${duration(voice.duration)}.`:'אין עדיין הקלטה.';
+ $('nextStep').textContent=mode==='recording'?'עכשיו מקליטה.':busy?'רגע, האולפן מסיים פעולה.':!voice?'הצעד הבא: הקליטי שיר.':!(backing&&madeFromTake===voice)?'הצעד הבא: צרי פלייבק.':'הצעד הבא: השמיעי מיקס או שמרי אותו.';
  for(const id of ['generate','clearBacking','playBacking','playVoice','playMix','saveMix','saveMp3','saveVoice','saveBacking']){
   const needsBack=['clearBacking','playBacking','saveBacking'].includes(id);
   const needsVoice=['playVoice','saveVoice'].includes(id);
@@ -100,7 +113,7 @@ function refresh(){
   setDisabled(id,busy||(needsBack&&!backing)||(needsVoice&&!voice)||(needsBoth&&(!voice||!backing)));
  }
  $('importBacking').disabled=busy;
- const labels={backing:['playBacking','השמיעי פלייבק'],voice:['playVoice','השמיעי קול בלבד'],mix:['playMix','השמיעי קול עם פלייבק']};
+ const labels={backing:['playBacking','השמיעי פלייבק'],voice:['playVoice','השמיעי קול בלבד'],mix:['playMix','השמיעי מיקס']};
  for(const [kind,[id,label]] of Object.entries(labels)) $(id).textContent=preview?.kind===kind?'עצרי שמיעה':label;
 }
 function on(id,fn){$(id).addEventListener('click',()=>{if($(id).getAttribute('aria-disabled')!=='true')fn();});}
@@ -219,8 +232,8 @@ async function record(kind='regular'){
     if(samples<.21*buf.sampleRate){say('ההקלטה נעצרה לפני שהיה מספיק קול. חכי שתסתיים הספירה ונסי שוב.');return;}
     const take=c.createBuffer(1,samples,buf.sampleRate);const target=take.getChannelData(0);
     for(let ch=0;ch<buf.numberOfChannels;ch++){const data=buf.getChannelData(ch);for(let j=0;j<samples;j++)target[j]+=data[j+trim]/buf.numberOfChannels;}
-    voice=take; madeFromTake=null; melodySummary=''; melodyTake=guided?{bpm}:null;
-    say(guided?'המנגינה מוכנה. לחצי על צרי פלייבק מהמנגינה.':'ההקלטה מוכנה. אפשר להשמיע את הקול, לכוון את המיקס או לשמור.');
+    voice=take; madeFromTake=null; melodySummary=''; melodyCache=null; melodyTake=guided?{bpm}:null;
+    say(guided?'המנגינה מוכנה. לחצי על צרי פלייבק.':'ההקלטה מוכנה. הצעד הבא: צרי פלייבק.');
    }catch{say('לא הצלחתי להכין את ההקלטה. בדקי את המיקרופון ונסי שוב.');}
    finally{mode='';refresh();}
   };
@@ -387,18 +400,20 @@ function pickProgression(frames,bpm,chosen){
  return {k,key:root,keyLabel:`${pitchNames[root]} ${minor?'מינור':'מז׳ור'}`,suggested,loose,progression,chords:progression.map(ch=>chordLabel(root,ch))};
 }
 async function fitMelody(){
- if(!voice||!melodyTake)return;
- stopPlayback();generation++;mode='fit';refresh();say('מקשיבה לצלילים ומחפשת אקורדים במכשיר.');
+ if(!voice)return;
+ stopPlayback();generation++;mode='fit';refresh();say('מקשיבה לשיר שלך ומחפשת אקורדים במכשיר.');
  try{
-  const chosen=$('melodyKey').value,style=$('melodyStyle').value,bpm=melodyTake.bpm;
-  const frames=await getMelodyFrames(voice), r=pickProgression(frames,bpm,chosen);
+  const chosen=$('melodyKey').value,style=$('melodyStyle').value,bpm=melodyTake?melodyTake.bpm:(backing?backingBpm:(Number($('melodyBpm').value)||90));
+  let frames=melodyCache&&melodyCache.take===voice?melodyCache.frames:null;
+  if(!frames){frames=await getMelodyFrames(voice);melodyCache={take:voice,frames};}
+  const r=pickProgression(frames,bpm,chosen);
   if(r.error){say(r.error);return;}
   const built=await makeTrack(style,r.key,bpm,r.progression.length,r.progression);
   backing=built;backingBpm=bpm;madeFromTake=voice;
   backingLabel=`ליווי למנגינה, ${r.keyLabel}, ${bpm} פעימות בדקה`;
   const short=r.chords.length<=8?r.chords.join(', '):r.chords.slice(0,8).join(', ')+', ועוד';
   melodySummary=`${r.suggested?'סולם משוער':'סולם שבחרת'}: ${r.keyLabel}. אקורדים: ${short}.`+(r.loose===1?' בתיבה אחת הייתה יותר מאפשרות סבירה אחת.':r.loose?` ב־${r.loose} תיבות הייתה יותר מאפשרות סבירה אחת.`:'');
-  say('הליווי מוכן. לחצי על השמיעי את המנגינה עם הליווי.');
+  say('הפלייבק מוכן. הצעד הבא: השמיעי מיקס.');
  }catch{say('לא הצלחתי לנתח את המנגינה. ההקלטה עדיין כאן, ואפשר להשמיע או לשמור אותה.');}
  finally{mode='';refresh();}
 }

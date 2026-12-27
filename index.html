@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>אולפן הקלטה ופלייבקים</title>
+<script defer src="./lame.min.js" integrity="sha256-FdKF4lh7O9v9GKaN5s4HzAdPdICoLDgV2i3Bw0jsbfQ="></script>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#152926;background:#eff4f1;line-height:1.55;font-size:17px;color-scheme:light}
+*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:1rem}section{background:#fff;border:1px solid #bdcdc6;border-radius:1rem;padding:1rem;margin:1rem 0}h1{font-size:clamp(1.6rem,5vw,2.25rem);line-height:1.25;margin:.25em 0 .4em}h2{font-size:1.27rem;line-height:1.35;margin:0 0 .75rem}p{margin:.45rem 0 .8rem}.sub,.hint{color:#38534c}.hint{font-size:.93rem}.badge{letter-spacing:.025em;color:#315851;font-weight:700;font-size:.84rem}.status{border-inline-start:.24rem solid #287063;background:#e9f4ef;border-radius:.3rem;padding:.65rem .75rem;min-height:3rem;margin:.8rem 0 0}.actions,.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.65rem;align-items:end}.fields{margin:.75rem 0}.fields label{font-weight:650;display:block;margin-bottom:.2rem}button,select,input:not([type=file]),summary{font:inherit}button,select,input[type=text],input[type=number],input[type=file]{min-height:48px;max-width:100%;border:1px solid #52746a;border-radius:.6rem;padding:.5rem .65rem;background:#fff;color:#152926}select,input[type=text],input[type=number]{width:100%}input[type=file]{width:100%;padding:.45rem}button{text-align:center;font-weight:700;cursor:pointer}button.primary{background:#16594e;color:#fff;border-color:#16594e;min-height:54px;width:100%}button[aria-disabled=true]{opacity:.58;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #aa4900;outline-offset:3px}.primary.recording{background:#902b36;border-color:#902b36}.range{display:grid;gap:.3rem}input[type=range]{width:100%;padding:0;accent-color:#16594e;margin:0}.mt{margin-top:.8rem}details{padding:.6rem 0 0}summary{cursor:pointer;font-weight:700;min-height:44px;align-content:center}li{margin:.25rem 0}.source{font-weight:650}footer{font-size:.9rem;color:#38534c;margin:1rem 0}bdi{unicode-bidi:isolate}@media(prefers-color-scheme:dark){:root{color-scheme:dark;color:#eff7f2;background:#142522}section{background:#1d332f;border-color:#64867b}.sub,.hint,footer,.badge{color:#c4dfd6}.status{background:#284a42;border-color:#8bd0bb}button,select,input[type=text],input[type=number],input[type=file]{background:#213a34;color:#fff;border-color:#a1c0b6}button.primary{background:#326d5e;border-color:#88c5b4}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline-color:#ffb361}}
+</style>
+</head>
+<body><main>
+<header><span class="badge">גרסת ניסיון · פלייבק לפי המנגינה שלך</span><h1>אולפן הקלטה ופלייבקים</h1></header>
+<section aria-labelledby="recordTitle"><h2 id="recordTitle">הקלטה</h2>
+<button type="button" id="record" class="primary" aria-describedby="recordHint">התחילי הקלטה</button>
+<p class="hint" id="recordHint">להקלטה עם ליווי, הכיני או טעני פלייבק לפני ההקלטה והשתמשי באוזניות חוטיות אם אפשר. הכפתור הזה גם עוצר את ההקלטה.</p>
+<p id="status" class="status" role="status" aria-live="polite" aria-atomic="true">מוכן להקלטה. כרגע אין פלייבק.</p>
+<button type="button" id="cancelTake" class="mt" hidden>בטלי ניסיון חדש</button>
+</section>
+<section aria-labelledby="melodyTitle"><h2 id="melodyTitle">פלייבק לפי המנגינה שלך</h2>
+<p class="sub">שירי מנגינה אחת בלי מוזיקה ברקע. האולפן ינסה למצוא לה אקורדים ולהשמיע אותם יחד עם אותה הקלטה.</p>
+<div class="fields">
+<div><label for="melodyBpm">קצב המנגינה, פעימות בדקה</label><input id="melodyBpm" type="number" inputmode="numeric" min="50" max="180" value="90" aria-describedby="melodyTempoHint"><span id="melodyTempoHint" class="hint">בחרי קצב שנוח לך, מ־50 עד 180.</span></div>
+<div><label for="melodyStyle">סגנון הליווי למנגינה</label><select id="melodyStyle"><option value="ballad">בלדת פסנתר</option><option value="beat">פופ קצבי</option></select></div>
+<div><label for="melodyKey">סולם המנגינה</label><select id="melodyKey"><option value="auto">נסי לזהות סולם</option></select></div>
+<div><label for="melodyClick">קליקים לשמירה על הקצב</label><select id="melodyClick" aria-describedby="melodyClickHint"><option value="no">ספירה בלבד</option><option value="yes">קליקים במשך ההקלטה</option></select><span id="melodyClickHint" class="hint">אם בחרת קליקים לאורך ההקלטה, כדאי להשתמש באוזניות.</span></div>
+</div>
+<div class="actions"><button type="button" id="recordMelody" class="primary" aria-describedby="melodyRecordHelp">הקליטי מנגינה בלי ליווי</button><button type="button" id="cancelMelodyTake" hidden>בטלי ניסיון חדש</button></div>
+<p class="hint" id="melodyRecordHelp">אחרי ארבע פעימות התחילי לשיר בקצב קבוע, עד 45 שניות. לחצי שוב על אותו כפתור כדי לעצור.</p>
+<div class="actions"><button type="button" id="fitMelody" aria-describedby="melodyInfo">צרי פלייבק מהמנגינה</button><button type="button" id="playFitted">השמיעי את המנגינה עם הליווי</button></div>
+<p id="melodyInfo" class="source">עוד לא הקלטת מנגינה במצב הזה.</p>
+<p class="hint">הליווי הוא הצעה אחת, לפי הקצב שבחרת כשיצאת להקלטה ובמשקל ארבע פעימות לתיבה. הוא עובד טוב יותר בקול אחד ובקצב יציב. אפשר לחזור לסגנון או לסולם אחרים ולנסות שוב בלי להקליט מחדש.</p>
+</section>
+<section aria-labelledby="backTitle"><h2 id="backTitle">1. פלייבק רגיל</h2>
+<p class="sub">צרי ליווי מקורי לפי סגנון, סולם וקצב, או טעני פלייבק שכבר יש לך.</p>
+<div class="fields">
+<div><label for="style">סגנון</label><select id="style"><option value="ballad">בלדת פסנתר</option><option value="beat">פופ קצבי</option><option value="waltz">ואלס רגוע</option></select></div>
+<div><label for="key">סולם</label><select id="key"><option value="0">דו מז׳ור</option><option value="2">רה מז׳ור</option><option value="4">מי מז׳ור</option><option value="5">פה מז׳ור</option><option value="7">סול מז׳ור</option><option value="9">לה מז׳ור</option><option value="11">סי מז׳ור</option><option value="100">דו מינור</option><option value="102">רה מינור</option><option value="104">מי מינור</option><option value="105">פה מינור</option><option value="107">סול מינור</option><option value="109">לה מינור</option><option value="111">סי מינור</option></select></div>
+<div><label for="tempo">קצב, פעימות בדקה</label><input id="tempo" type="number" inputmode="numeric" min="50" max="180" value="90" aria-describedby="tempoHint"><span class="hint" id="tempoHint">מ־50 עד 180</span></div>
+<div><label for="bars">אורך הפלייבק</label><select id="bars"><option value="8">8 תיבות</option><option value="16" selected>16 תיבות</option><option value="32">32 תיבות</option><option value="48">48 תיבות</option></select></div>
+</div>
+<div class="actions"><button type="button" id="generate">צרי פלייבק</button><button type="button" id="playBacking">השמיעי פלייבק</button></div>
+<p id="backingInfo" class="source">לא נבחר פלייבק.</p>
+<div class="fields"><div><label for="importBacking">או בחרי קובץ פלייבק מהמכשיר</label><input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.opus,.webm,.flac" id="importBacking" aria-describedby="importHint"><span id="importHint" class="hint">למשל MP3, WAV או M4A. עד ארבע דקות.</span></div></div>
+<button type="button" id="clearBacking">הסירי את הפלייבק</button>
+</section>
+<section aria-labelledby="mixTitle"><h2 id="mixTitle">2. שמיעה ומיקס</h2>
+<p id="voiceInfo" class="source">אין עדיין הקלטה.</p>
+<div class="actions"><button type="button" id="playVoice">השמיעי קול בלבד</button><button type="button" id="playMix">השמיעי קול עם פלייבק</button></div>
+<div class="fields">
+<div class="range"><label for="voiceGain">עוצמת הקול</label><input id="voiceGain" type="range" min="0" max="100" value="95" step="5" aria-valuetext="95 אחוז"></div>
+<div class="range"><label for="backGain">עוצמת הפלייבק</label><input id="backGain" type="range" min="0" max="100" value="55" step="5" aria-valuetext="55 אחוז"></div>
+</div>
+<details><summary>יישור תזמון, אם הקול לא במקום</summary><label for="offset">הזזת הקול במילישניות</label><input id="offset" type="number" inputmode="text" min="-2000" max="2000" step="25" value="0" aria-describedby="offsetHint"><p class="hint" id="offsetHint">אם הקול נשמע מאוחר, נסי מינוס 100. אם הוא מוקדם, נסי 100. אפס מחזיר את התזמון המקורי. ההזזה משפיעה על המיקס בלבד.</p></details>
+</section>
+<section aria-labelledby="saveTitle"><h2 id="saveTitle">3. שמירה למכשיר</h2><p class="hint">לשמירת הקול והפלייבק בקובץ אחד, בחרי MP3 או WAV. סגירה או רענון של האולפן מוחקים את ההקלטה והפלייבק מהאולפן, אז כדאי לשמור לפני שיוצאים.</p>
+<div class="actions"><button type="button" id="saveMp3" class="primary" aria-describedby="mp3Hint">שמרי כ-MP3</button><button type="button" id="saveMix" aria-describedby="wavHint">שמרי את המיקס</button><button type="button" id="saveVoice">שמרי קול בלבד</button><button type="button" id="saveBacking">שמרי פלייבק בלבד</button></div>
+<p id="mp3Hint" class="hint">הקול והפלייבק יחד, בקובץ MP3 אחד. הכל נשמר במכשיר.</p><p id="wavHint" class="hint">שאר כפתורי השמירה יוצרים קובצי WAV.</p>
+<details><summary>מידע טכני על מקודד MP3</summary><p lang="en" dir="ltr">Uses LAME through lamejs 1.2.1 (LGPL). <a href="./encoder-license.txt">License notice</a> · <a href="./encoder-source.zip">Encoder source code</a> · <a href="https://lame.sourceforge.io/" rel="noreferrer">LAME project</a>.</p></details>
+</section>
+<section aria-labelledby="helpTitle"><h2 id="helpTitle">עזרה קצרה</h2>
+<ol><li>אפשר להקליט בלי פלייבק. כדי לשיר עם ליווי, התחילי בבחירת פלייבק ואז חזרי לכפתור ההקלטה שבראש הדף.</li><li>בפעם הראשונה אשרי גישה למיקרופון בחלון של הדפדפן. אחרי האישור יהיו שלוש פעימות ספירה. התחילי לשיר אחריהן, ולחצי שוב על אותו כפתור כדי לעצור.</li><li>השמיעי את המיקס, כווני את העוצמות ושמרי אותו. כל הקלטה מוגבלת לארבע דקות. אם כבר יש הקלטה, הקלטה חדשה מוצעת רק אחרי אישור.</li></ol>
+<p class="hint">האולפן מייצר ליווי מאקורדים וכלים מסונתזים, לא פלייבק של שיר קיים לפי שמו. הוא לא שולח קבצים או הקלטות החוצה.</p>
+</section><footer>אולפן מקומי · ההקלטות נשארות במכשיר</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const AudioCtx=window.AudioContext||window.webkitAudioContext;
+const OfflineCtx=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+const maxSeconds=240;
+const styleNames={ballad:'בלדת פסנתר',beat:'פופ קצבי',waltz:'ואלס רגוע'};
+let ctx, backing=null, voice=null, recorder=null, mode='', preview=null, generation=0, awaitingRetake='', playbackTimer=0, recordTimer=0, saveUrl='';
+let backingLabel='', backingBpm=90, activeRecord='', melodyTake=null, madeFromTake=null, melodySummary='';
+function say(text){$('status').textContent=text;}
+function setDisabled(id,off){$(id).setAttribute('aria-disabled',String(Boolean(off)));}
+function refresh(){
+ const busy=Boolean(mode), rec=mode==='recording';
+ for(const [id,kind,base] of [['record','regular','התחילי הקלטה'],['recordMelody','guided','הקליטי מנגינה בלי ליווי']]){
+  const active=activeRecord===kind;
+  $(id).textContent=active&&rec?(kind==='guided'?'עצרי הקלטת מנגינה':'עצרי הקלטה'):active&&mode==='permission'?'ממתינה לאישור המיקרופון':active&&mode==='finish'?'מכינה את ההקלטה':awaitingRetake===kind?'אשרי הקלטת ניסיון חדש':base;
+  $(id).classList.toggle('recording',active&&rec);
+  setDisabled(id,busy&&!(active&&rec));
+ }
+ $('cancelTake').hidden=awaitingRetake!=='regular';$('cancelMelodyTake').hidden=awaitingRetake!=='guided';
+ setDisabled('fitMelody',busy||!melodyTake);
+ setDisabled('playFitted',busy||!madeFromTake||madeFromTake!==voice||!backing);
+ $('playFitted').textContent=preview?.kind==='mix'?'עצרי שמיעה':'השמיעי את המנגינה עם הליווי';
+ $('melodyInfo').textContent=melodySummary||(melodyTake?`המנגינה הוקלטה, ${duration(voice.duration)}. אפשר לנסות ליצור לה ליווי.`:'עוד לא הקלטת מנגינה במצב הזה.');
+ $('melodyBpm').disabled=busy;
+ for(const id of ['melodyKey','melodyStyle','melodyClick'])$(id).disabled=busy;
+ $('backingInfo').textContent=backing?`פלייבק: ${backingLabel}, ${duration(backing.duration)}.`:'לא נבחר פלייבק.';
+ $('voiceInfo').textContent=voice?`ההקלטה מוכנה, ${duration(voice.duration)}.`:'אין עדיין הקלטה.';
+ for(const id of ['generate','clearBacking','playBacking','playVoice','playMix','saveMix','saveMp3','saveVoice','saveBacking']){
+  const needsBack=['clearBacking','playBacking','saveBacking'].includes(id);
+  const needsVoice=['playVoice','saveVoice'].includes(id);
+  const needsBoth=['playMix','saveMix','saveMp3'].includes(id);
+  setDisabled(id,busy||(needsBack&&!backing)||(needsVoice&&!voice)||(needsBoth&&(!voice||!backing)));
+ }
+ $('importBacking').disabled=busy;
+ const labels={backing:['playBacking','השמיעי פלייבק'],voice:['playVoice','השמיעי קול בלבד'],mix:['playMix','השמיעי קול עם פלייבק']};
+ for(const [kind,[id,label]] of Object.entries(labels)) $(id).textContent=preview?.kind===kind?'עצרי שמיעה':label;
+}
+function on(id,fn){$(id).addEventListener('click',()=>{if($(id).getAttribute('aria-disabled')!=='true')fn();});}
+function duration(s){const n=Math.max(1,Math.round(s));return n<60?`${n} שניות`:`${Math.floor(n/60)} דקות${n%60?` ו־${n%60} שניות`:''}`;}
+function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
+function levels(){return {voice:.5*Number($('voiceGain').value)/100,back:.5*Number($('backGain').value)/100};}
+function offset(){return clamp(Number($('offset').value)||0,-2000,2000)/1000;}
+function audioContext(){if(!AudioCtx)throw new Error('unsupported');if(!ctx||ctx.state==='closed')ctx=new AudioCtx();return ctx;}
+async function wakeAudio(){const c=audioContext();await c.resume();return c;}
+function setSource(c,buf,level,when,to=c.destination,skip=0){
+ if(!buf||skip>=buf.duration)return null;
+ const s=c.createBufferSource(), g=c.createGain();s.buffer=buf;g.gain.value=level;s.connect(g).connect(to);s.start(when,skip);return {s,g};
+}
+function stopParts(parts){for(const p of parts){if(!p)continue;try{p.s.stop();}catch{}p.s.disconnect();p.g.disconnect();}}
+function stopPlayback(announce=false){clearTimeout(playbackTimer);if(preview){stopParts(preview.parts);preview=null;refresh();if(announce)say('השמיעה נעצרה.');}}
+function tone(c,note,at,len,level,kind='sine',decay=.11){
+ const o=c.createOscillator(),g=c.createGain();o.type=kind;o.frequency.value=440*2**((note-69)/12);g.gain.setValueAtTime(.00005,at);g.gain.exponentialRampToValueAtTime(level,at+.006);g.gain.exponentialRampToValueAtTime(Math.max(.00006,level*decay),at+Math.max(.015,len*.58));g.gain.exponentialRampToValueAtTime(.00005,at+len);o.connect(g).connect(c.destination);o.start(at);o.stop(at+len+.01);return {s:o,g};
+}
+function drum(c,noise,at,kind){
+ const g=c.createGain();g.connect(c.destination);
+ if(kind==='kick'){
+  const o=c.createOscillator();o.frequency.setValueAtTime(128,at);o.frequency.exponentialRampToValueAtTime(47,at+.095);g.gain.setValueAtTime(.22,at);g.gain.exponentialRampToValueAtTime(.00008,at+.15);o.connect(g);o.start(at);o.stop(at+.16);
+ }else{
+  const n=c.createBufferSource(),f=c.createBiquadFilter();n.buffer=noise;f.type='highpass';f.frequency.value=kind==='hat'?6500:1350;n.connect(f).connect(g);g.gain.setValueAtTime(kind==='hat'?.057:.11,at);g.gain.exponentialRampToValueAtTime(.00008,at+(kind==='hat'?.054:.13));n.start(at);n.stop(at+(kind==='hat'?.057:.135));
+ }
+}
+function makeTrack(style,key,bpm,bars,progression=null){
+ const minor=key>=100, root=60+(key%100), beats=style==='waltz'?3:4, beat=60/bpm;
+ const rate=32000,len=bars*beats*beat+.48;
+ const c=new OfflineCtx(1,Math.ceil(rate*len),rate);
+ const chords=minor?[[0,3,7],[8,12,15],[3,7,10],[10,14,17]]:[[0,4,7],[7,11,14],[9,12,16],[5,9,12]];
+ const noise=c.createBuffer(1,Math.ceil(rate*.17),rate);let seed=177;const out=noise.getChannelData(0);
+ for(let i=0;i<out.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;out[i]=(seed/2147483648)-1;}
+ for(let m=0;m<bars;m++){
+  const chord=progression?progression[m]:chords[m===bars-1?0:m%4];const notes=chord.map(n=>root+n-(n>=12?12:0));const low=root+chord[0]-24;const end=m===bars-1;
+  for(let j=0;j<beats;j++){
+   const t=.025+(m*beats+j)*beat;
+   if(style==='ballad'){
+    if(j===0||j===2)tone(c,low+(j===2?7:0),t,beat*1.34,.13,'sine');
+    tone(c,notes[j%3],t,beat*.88,.18,'triangle',.24);
+    if(!end||j<3)tone(c,notes[(j+1)%3],t+beat*.5,beat*.47,.078,'sine');
+   }else if(style==='beat'){
+    if(j===0||j===2){drum(c,noise,t,'kick');tone(c,low,t,beat*.64,.13,'triangle');}
+    else drum(c,noise,t,'snare');
+    drum(c,noise,t+beat*.5,'hat');
+    if(j===0||j===2||j===3)for(const n of notes)tone(c,n,t+beat*.225,beat*.42,.065,'triangle',.32);
+   }else{
+    if(j===0)tone(c,low,t,beat*1.16,.16,'sine');
+    for(const n of notes)tone(c,n+(j===1?0:12),t,beat*.67,j===0?.035:.066,j===2?'sine':'triangle',.28);
+   }
+  }
+ }
+ return c.startRendering();
+}
+async function generate(){
+ const field=$('tempo'), bpm=Number(field.value);
+ if(!Number.isInteger(bpm)||bpm<50||bpm>180){say('הקישי קצב שלם בין 50 ל־180.');field.focus();return;}
+ if(!OfflineCtx){say('הדפדפן הזה לא יכול לייצר אודיו. נסי לפתוח בכרום.');return;}
+ stopPlayback();mode='generate';refresh();say('מכינה את הפלייבק.');
+ const style=$('style').value,key=Number($('key').value),bars=Number($('bars').value);
+ try{backing=await makeTrack(style,key,bpm,bars);madeFromTake=null;melodySummary='';backingLabel=`${styleNames[style]}, ${$('key').selectedOptions[0].textContent}, ${bpm} פעימות בדקה`;backingBpm=bpm;say('הפלייבק מוכן. אפשר להשמיע אותו או להתחיל להקליט.');}
+ catch{say('לא הצלחתי ליצור פלייבק. נסי לבחור אורך קצר יותר.');}
+ finally{mode='';refresh();}
+}
+$('importBacking').addEventListener('change',async(e)=>{
+ const file=e.target.files?.[0];e.target.value='';if(!file||mode)return;
+ if(file.size>64*1024*1024){say('הקובץ גדול מדי. בחרי קובץ קטן מ־64 מגה־בייט ועד ארבע דקות.');return;}
+ stopPlayback();mode='import';refresh();say('טוענת את הפלייבק.');
+ try{const c=audioContext();const decoded=await c.decodeAudioData(await file.arrayBuffer());if(decoded.duration>maxSeconds){say('הפלייבק ארוך מארבע דקות. בחרי קובץ קצר יותר.');return;}backing=decoded;madeFromTake=null;melodySummary='';backingLabel=file.name;backingBpm=90;say('הפלייבק נטען. אפשר להשמיע אותו או להתחיל להקליט.');}
+ catch{say('הדפדפן לא הצליח לקרוא את הקובץ. נסי MP3 או WAV.');}
+ finally{mode='';refresh();}
+});
+function mixDuration(shift){return Math.max(backing?.duration||0,Math.max(0,(voice?.duration||0)+shift));}
+async function play(kind){
+ if(preview?.kind===kind){generation++;stopPlayback(true);return;}
+ const token=++generation;stopPlayback();
+ try{
+  const c=await wakeAudio();if(token!==generation||mode)return;
+  const t=c.currentTime+.035,v=levels(),parts=[];let length;
+  if(kind==='backing'){parts.push(setSource(c,backing,v.back,t));length=backing.duration;}
+  if(kind==='voice'){parts.push(setSource(c,voice,v.voice,t));length=voice.duration;}
+  if(kind==='mix'){
+   const delta=offset();parts.push(setSource(c,backing,v.back,t),setSource(c,voice,v.voice,t+Math.max(0,delta),c.destination,Math.max(0,-delta)));length=mixDuration(delta);
+  }
+  preview={kind,parts};refresh();say(kind==='backing'?'הפלייבק מתנגן.':kind==='voice'?'הקול מתנגן.':'הקול והפלייבק מתנגנים יחד.');
+  playbackTimer=setTimeout(()=>{stopPlayback();say('השמיעה הסתיימה.');},(length+.09)*1000);
+ }catch{say('השמיעה לא התחילה. נסי שוב בדפדפן כרום.');}
+}
+async function record(kind='regular'){
+ const guided=kind==='guided';
+ if(mode==='recording'){if(activeRecord===kind)stopRecording();return;}
+ const field=$('melodyBpm'), selected=Number(field.value);
+ if(guided&&(!Number.isInteger(selected)||selected<50||selected>180)){say('הקישי קצב שלם בין 50 ל־180.');field.focus();return;}
+ if(voice&&awaitingRetake!==kind){awaitingRetake=kind;refresh();say('כבר יש הקלטה. אשרי ניסיון חדש או בטלי. ההקלטה הקודמת תישמר אם הניסיון ייכשל.');return;}
+ awaitingRetake='';
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){say('המיקרופון לא זמין כאן. פתחי את האולפן ישירות בכרום, לא בתצוגה מקדימה.');refresh();return;}
+ generation++;stopPlayback();activeRecord=kind;mode='permission';refresh();say('אם מופיעה בקשת הרשאה למיקרופון, בחרי באפשרות לאפשר.');
+ let stream, parts=[];
+ try{
+  const c=audioContext();if(c.state!=='running')c.resume().catch(()=>{});
+  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  await c.resume();
+  const m=new MediaRecorder(stream);const chunks=[];
+  m.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  const bpm=guided?selected:(backing?backingBpm:90), gap=60/bpm, count=guided?4:3, countAt=c.currentTime+.58, songAt=countAt+count*gap, maxTake=guided?45:maxSeconds;
+  let clipStart=songAt-c.currentTime;
+  m.onstart=()=>{clipStart=Math.max(0,songAt-c.currentTime);};
+  m.onerror=()=>{if(recorder?.m!==m)return;clearTimeout(recordTimer);recorder=null;stopParts(parts);stream.getTracks().forEach(t=>t.stop());mode='';refresh();say('הייתה תקלה במיקרופון. ההקלטה החדשה לא נשמרה.');};
+  m.onstop=async()=>{
+   if(recorder?.m!==m)return;
+   const tooShort=Boolean(recorder.tooShort);recorder=null;clearTimeout(recordTimer);stopParts(parts);stream.getTracks().forEach(t=>t.stop());mode='finish';refresh();
+   try{
+    if(tooShort||!chunks.length){say('ההקלטה נעצרה לפני שהיה מספיק קול. חכי שתסתיים הספירה ונסי שוב.');return;}
+    const buf=await c.decodeAudioData(await new Blob(chunks,{type:m.mimeType||chunks[0].type}).arrayBuffer());
+    const trim=Math.round(clipStart*buf.sampleRate);const samples=Math.min(buf.length-trim,Math.floor(buf.sampleRate*maxTake));
+    if(samples<.21*buf.sampleRate){say('ההקלטה נעצרה לפני שהיה מספיק קול. חכי שתסתיים הספירה ונסי שוב.');return;}
+    const take=c.createBuffer(1,samples,buf.sampleRate);const target=take.getChannelData(0);
+    for(let ch=0;ch<buf.numberOfChannels;ch++){const data=buf.getChannelData(ch);for(let j=0;j<samples;j++)target[j]+=data[j+trim]/buf.numberOfChannels;}
+    voice=take; madeFromTake=null; melodySummary=''; melodyTake=guided?{bpm}:null;
+    say(guided?'המנגינה מוכנה. לחצי על צרי פלייבק מהמנגינה.':'ההקלטה מוכנה. אפשר להשמיע את הקול, לכוון את המיקס או לשמור.');
+   }catch{say('לא הצלחתי להכין את ההקלטה. בדקי את המיקרופון ונסי שוב.');}
+   finally{mode='';refresh();}
+  };
+  m.start();recorder={m,songAt,clean(){stopParts(parts);stream.getTracks().forEach(t=>t.stop());}};mode='recording';refresh();say(guided?'מקליטה מנגינה. התחילי אחרי ארבע פעימות.':'מתחילות. אחרי שלוש פעימות אפשר לשיר.');
+  parts=Array.from({length:count},(_,i)=>tone(c,i===count-1?81:76,countAt+i*gap,.075,.16));
+  if(guided&&$('melodyClick').value==='yes'){
+   for(let i=0;i<Math.ceil(maxTake/gap);i++)parts.push(tone(c,i%4===0?76:69,songAt+i*gap,.044,.058));
+  }
+  if(!guided&&backing)parts.push(setSource(c,backing,levels().back,songAt));
+  for(const track of stream.getTracks())track.addEventListener('ended',()=>{if(recorder?.m===m&&m.state==='recording')stopRecording();});
+  recordTimer=setTimeout(stopRecording,(songAt-c.currentTime+maxTake)*1000);
+ }catch(err){
+  if(recorder?.m?.state==='recording')try{recorder.m.stop();}catch{}recorder=null;clearTimeout(recordTimer);stopParts(parts);stream?.getTracks().forEach(t=>t.stop());mode='';refresh();
+  say(err?.name==='NotAllowedError'?'לא התקבלה הרשאה למיקרופון. בדקי את ההרשאה בכרום ונסי שוב.':err?.name==='NotFoundError'?'לא נמצא מיקרופון. בדקי שהוא מחובר ונסי שוב.':'לא הצלחתי להפעיל את המיקרופון. נסי שוב בכרום.');
+ }
+}
+function stopRecording(){if(!recorder||recorder.m.state!=='recording')return;clearTimeout(recordTimer);recorder.tooShort=ctx.currentTime<recorder.songAt+.21;mode='finish';refresh();say('מכינה את ההקלטה.');try{recorder.m.stop();}catch{recorder.clean();recorder=null;mode='';refresh();say('לא הצלחתי לסיים את ההקלטה.');}}
+function wav(buf){
+ const chans=buf.numberOfChannels, n=buf.length, size=n*chans*2;
+ const data=new ArrayBuffer(44+size), view=new DataView(data);
+ const str=(offset,s)=>{for(let i=0;i<s.length;i++)view.setUint8(offset+i,s.charCodeAt(i));};
+ str(0,'RIFF');view.setUint32(4,36+size,true);str(8,'WAVE');str(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,chans,true);view.setUint32(24,buf.sampleRate,true);view.setUint32(28,buf.sampleRate*chans*2,true);view.setUint16(32,chans*2,true);view.setUint16(34,16,true);str(36,'data');view.setUint32(40,size,true);
+ const samples=Array.from({length:chans},(_,i)=>buf.getChannelData(i));let peak=1;
+ for(const s of samples)for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(s[i]));
+ for(let i=0,k=44;i<n;i++)for(let ch=0;ch<chans;ch++,k+=2){const x=clamp(samples[ch][i]/peak,-1,1);view.setInt16(k,x*(x<0?32768:32767),true);}
+ return new Blob([data],{type:'audio/wav'});
+}
+async function mp3(buf){
+ if(!window.lamejs?.Mp3Encoder)throw new Error('encoder unavailable');
+ const chunk=1152, encoder=new window.lamejs.Mp3Encoder(2,buf.sampleRate,160), files=[];
+ const left=buf.getChannelData(0), right=buf.getChannelData(1);
+ const pcmL=new Int16Array(chunk),pcmR=new Int16Array(chunk);
+ const pcm=(x)=>{x=clamp(x,-1,1);return x*(x<0?32768:32767);};
+ for(let i=0,batch=0;i<buf.length;i+=chunk,batch++){
+  const count=Math.min(chunk,buf.length-i);
+  for(let j=0;j<count;j++){pcmL[j]=pcm(left[i+j]);pcmR[j]=pcm(right[i+j]);}
+  const output=encoder.encodeBuffer(pcmL.subarray(0,count),pcmR.subarray(0,count));
+  if(output.length)files.push(output);
+  if(batch%18===17)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ const last=encoder.flush();if(last.length)files.push(last);if(!files.length)throw new Error('empty mp3');
+ return new Blob(files,{type:'audio/mpeg'});
+}
+async function save(kind,format='wav'){
+ if(format==='mp3'&&!window.lamejs?.Mp3Encoder){say('המקודד של MP3 לא נטען. אפשר עדיין לשמור את המיקס ב־WAV.');return;}
+ stopPlayback();mode='save';refresh();say(format==='mp3'?'מכינה את הקול והפלייבק כקובץ MP3 במכשיר.':'מכינה קובץ WAV.');
+ try{
+  let buf=kind==='voice'?voice:backing;
+  if(kind==='mix'){
+   const dt=offset(),v=levels(),rate=44100,c=new OfflineCtx(2,Math.ceil(mixDuration(dt)*rate),rate);
+   setSource(c,backing,v.back,0);setSource(c,voice,v.voice,Math.max(0,dt),c.destination,Math.max(0,-dt));buf=await c.startRendering();
+  }
+  const blob=format==='mp3'?await mp3(buf):wav(buf);
+  if(saveUrl)URL.revokeObjectURL(saveUrl);const url=URL.createObjectURL(blob);saveUrl=url;
+  const a=document.createElement('a');a.href=url;a.download=`studio-${kind}-${new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)}.${format}`;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>{URL.revokeObjectURL(url);if(saveUrl===url)saveUrl='';},120000);
+  say('הקובץ נשלח להורדות של הדפדפן. אפשר לבדוק אותו בתיקיית ההורדות.');
+ }catch{say(format==='mp3'?'לא הצלחתי לשמור MP3. אפשר לשמור את המיקס כ־WAV.':'לא הצלחתי להכין את הקובץ לשמירה. נסי שוב בכרום.');}
+ finally{mode='';refresh();}
+}
+for(const [id,kind] of [['voiceGain','voice'],['backGain','backing']]){$(id).addEventListener('input',()=>{
+ const f=$(id);f.setAttribute('aria-valuetext',`${f.value} אחוז`);if(!preview)return;
+ const i=preview.kind==='mix'?(kind==='voice'?1:0):preview.kind===kind?0:-1;const gain=preview.parts[i]?.g.gain;
+ if(gain)gain.setTargetAtTime(.5*Number(f.value)/100,ctx.currentTime,.013);
+});}
+const pitchNames=['דו','דו דיאז','רה','מי במול','מי','פה','פה דיאז','סול','לה במול','לה','סי במול','סי'];
+for(let k=0;k<24;k++){
+ const o=document.createElement('option');o.value=String(k);o.textContent=`${pitchNames[k%12]} ${k>=12?'מינור':'מז׳ור'}`;$('melodyKey').append(o);
+}
+const majorProfile=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+const minorProfile=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const majorChords=[[0,4,7],[2,5,9],[4,7,11],[5,9,12],[7,11,14],[9,12,16]];
+const minorChords=[[0,3,7],[3,7,10],[5,8,12],[7,10,14],[7,11,14],[8,12,15],[10,14,17]];
+const fancyMod=(n,m)=>((n%m)+m)%m;
+function framePitch(pcm,at,work){
+ const n=320, hi=106;let energy=0;
+ for(let j=0;j<n;j++)energy+=pcm[at+j]**2;
+ if(energy<.000055*n)return null;
+ let sum=0;work[0]=1;
+ for(let lag=1;lag<=hi+1;lag++){
+  let d=0;for(let j=0;j<n;j++){const v=pcm[at+j]-pcm[at+j+lag];d+=v*v;}
+  sum+=d;work[lag]=sum>1e-12?d*lag/sum:1;
+ }
+ for(let lag=7;lag<=hi;lag++)if(work[lag]<.15&&work[lag]<=work[lag+1]&&work[lag]<=work[lag-1]){
+  const q=work[lag+1]+work[lag-1]-2*work[lag];
+  const frac=Math.abs(q)>1e-9?(work[lag-1]-work[lag+1])/(2*q):0;
+  const hz=8000/(lag+frac);if(hz<75||hz>1050)return null;
+  const pitch=69+12*Math.log2(hz/440),midi=Math.round(pitch);
+  if(Math.abs(pitch-midi)>.42)return null;
+  return {pc:fancyMod(midi,12),confidence:1-work[lag]};
+ }
+ return null;
+}
+async function getMelodyFrames(buffer){
+ const c=new OfflineCtx(1,Math.ceil(buffer.duration*8000),8000);
+ setSource(c,buffer,1,0);const pcm=(await c.startRendering()).getChannelData(0);
+ const work=new Float64Array(108), frames=[];
+ for(let at=0,i=0;at+429<pcm.length;at+=160,i++){
+  const p=framePitch(pcm,at,work);if(p)frames.push({t:(at+160)/8000,...p});
+  if(i%72===71)await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ return frames;
+}
+function topKey(counts,frames){
+ let best=null;
+ for(let k=0;k<24;k++){
+  const minor=k>=12, root=k%12, profile=minor?minorProfile:majorProfile;
+  const sum=counts.reduce((a,b)=>a+b,0);
+  let x=0;
+  for(let i=0;i<12;i++)x+=counts[(i+root)%12]*(profile[i]-3.6)/sum;
+  const first=frames[0].t,last=frames.at(-1).t;
+  const firstTonic=frames.filter(p=>p.t-first<.38&&p.pc===root).length;
+  const lastTonic=frames.filter(p=>last-p.t<.46&&p.pc===root).length;
+  x+=.17*Math.min(1,firstTonic/17)+.45*Math.min(1,lastTonic/21);
+  if(!best||x>best.x)best={k,x};
+ }
+ return best.k;
+}
+function chordLabel(root,chord){const quality=fancyMod(chord[1]-chord[0],12)===3?' מינור':' מז׳ור';return pitchNames[(root+chord[0])%12]+quality;}
+function pickProgression(frames,bpm,chosen){
+ if(frames.length<38)return {error:'לא זיהיתי מספיק מהקול. נסי להקליט יותר משנייה של שירה ברורה, רק בקול שלך.'};
+ const total=new Float64Array(12);
+ for(const p of frames)total[p.pc]+=p.confidence;
+ const distinct=total.filter(v=>v>=6).length;
+ if(distinct<3)return {error:'זיהיתי מעט מדי צלילים שונים כדי להציע ליווי למנגינה. נסי לשיר משפט קצת יותר ארוך.'};
+ const suggested=chosen==='auto', k=suggested?topKey(total,frames):Number(chosen), root=k%12, minor=k>=12;
+ const vocabulary=minor?minorChords:majorChords;
+ const barTime=240/bpm, barCount=Math.max(1,Math.ceil((frames.at(-1).t-.16)/barTime));
+ const barData=Array.from({length:barCount},()=>new Float64Array(12));
+ for(const p of frames){
+  const bar=Math.min(barCount-1,Math.floor(p.t/barTime));
+  const pos=(p.t%barTime)/barTime;
+  const beatStrength=(pos<.09||Math.abs(pos-.5)<.065)?1.19:1;
+  barData[bar][fancyMod(p.pc-root,12)]+=p.confidence*beatStrength;
+ }
+ let loose=0;
+ const ranked=barData.map((row,index)=>{
+  const n=row.reduce((a,b)=>a+b,0);
+  const list=vocabulary.map((ch,i)=>{
+   const cover=n?ch.reduce((a,pc)=>a+row[pc%12],0)/n:0;
+   return {i,cover,base:cover+(i===0&&(index===0||index===barCount-1)?.052:0)};
+  }).sort((a,b)=>b.cover-a.cover);
+  if(n<8||list[0].cover<.59||list[0].cover-list[1].cover<.10)loose++;
+  return list;
+ });
+ const states=[];
+ for(let bar=0;bar<barCount;bar++){
+  states[bar]=[];
+  for(const a of ranked[bar]){
+   let best={v:a.base,prev:-1};
+   if(bar>0){best={v:-Infinity,prev:-1};for(const b of ranked[bar-1]){
+    const from=vocabulary[b.i][0],to=vocabulary[a.i][0], movement=fancyMod(to-from,12);
+    const bonus=movement===5?.045:movement===7?.023:movement===0?.037:.01;
+    const v=a.base+bonus+states[bar-1][b.i].v;
+    if(v>best.v)best={v,prev:b.i};
+   }}
+   states[bar][a.i]=best;
+  }
+ }
+ let state=states.at(-1).reduce((i,s,j,a)=>s.v>a[i].v?j:i,0);
+ const ids=new Array(barCount);
+ for(let bar=barCount-1;bar>=0;bar--){ids[bar]=state;state=states[bar][state].prev;}
+ const progression=ids.map(i=>vocabulary[i]);
+ return {k,key:root,keyLabel:`${pitchNames[root]} ${minor?'מינור':'מז׳ור'}`,suggested,loose,progression,chords:progression.map(ch=>chordLabel(root,ch))};
+}
+async function fitMelody(){
+ if(!voice||!melodyTake)return;
+ stopPlayback();generation++;mode='fit';refresh();say('מקשיבה לצלילים ומחפשת אקורדים במכשיר.');
+ try{
+  const chosen=$('melodyKey').value,style=$('melodyStyle').value,bpm=melodyTake.bpm;
+  const frames=await getMelodyFrames(voice), r=pickProgression(frames,bpm,chosen);
+  if(r.error){say(r.error);return;}
+  const built=await makeTrack(style,r.key,bpm,r.progression.length,r.progression);
+  backing=built;backingBpm=bpm;madeFromTake=voice;
+  backingLabel=`ליווי למנגינה, ${r.keyLabel}, ${bpm} פעימות בדקה`;
+  const short=r.chords.length<=8?r.chords.join(', '):r.chords.slice(0,8).join(', ')+', ועוד';
+  melodySummary=`${r.suggested?'סולם משוער':'סולם שבחרת'}: ${r.keyLabel}. אקורדים: ${short}.`+(r.loose===1?' בתיבה אחת הייתה יותר מאפשרות סבירה אחת.':r.loose?` ב־${r.loose} תיבות הייתה יותר מאפשרות סבירה אחת.`:'');
+  say('הליווי מוכן. לחצי על השמיעי את המנגינה עם הליווי.');
+ }catch{say('לא הצלחתי לנתח את המנגינה. ההקלטה עדיין כאן, ואפשר להשמיע או לשמור אותה.');}
+ finally{mode='';refresh();}
+}
+
+function cancelRetake(id){awaitingRetake='';refresh();$(id).focus();say('הניסיון החדש בוטל. ההקלטה הקודמת עדיין כאן.');}
+on('cancelTake',()=>cancelRetake('record'));on('cancelMelodyTake',()=>cancelRetake('recordMelody'));
+on('record',()=>record());on('recordMelody',()=>record('guided'));on('fitMelody',fitMelody);on('playFitted',()=>play('mix'));on('generate',generate);on('clearBacking',()=>{stopPlayback();backing=null;madeFromTake=null;melodySummary='';backingLabel='';refresh();say('הפלייבק הוסר. אפשר להקליט בלי ליווי.');});
+for(const [control,key] of [['playVoice','voice'],['playBacking','backing'],['playMix','mix']])on(control,()=>play(key));
+for(const [control,key] of [['saveVoice','voice'],['saveBacking','backing'],['saveMix','mix']])on(control,()=>save(key));
+on('saveMp3',()=>save('mix','mp3'));
+refresh();
+</script>
+</body>
+</html>
